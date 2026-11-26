@@ -1,4 +1,4 @@
-package com.winatra.gemanatra.gemanatra
+package com.winatra.gemanatra
 
 import io.flutter.embedding.android.FlutterActivity
 

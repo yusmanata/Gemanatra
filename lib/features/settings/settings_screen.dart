@@ -95,8 +95,7 @@ class SettingsScreen extends StatelessWidget {
                                 'Sesuaikan skala huruf untuk kemudahan membaca',
                             trailing: DropdownButton<String>(
                               value: settings.textSize,
-                              isExpanded: false,
-                              alignment: AlignmentGeometry.centerRight,
+                              isExpanded: true,
                               underline: const SizedBox.shrink(),
                               onChanged: (value) {
                                 if (value != null) settings.setTextSize(value);
@@ -104,6 +103,7 @@ class SettingsScreen extends StatelessWidget {
                               items: settings.availableTextSizes.map((size) {
                                 return DropdownMenuItem(
                                   value: size,
+                                  alignment: AlignmentGeometry.centerRight,
                                   child: Text(
                                     size,
                                     overflow: TextOverflow.ellipsis,

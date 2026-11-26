@@ -41,6 +41,10 @@ class WeatherSummary {
   final String condition;
   final String details;
 
+  String get spokenText =>
+      'Cuaca hari ini di $location. Suhu $temperature. $condition. '
+      '${details.replaceAll('•', '.')}';
+
   WeatherSummary copyWith({
     String? location,
     String? temperature,

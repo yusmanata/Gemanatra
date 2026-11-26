@@ -9,6 +9,8 @@ class NewsCard extends StatelessWidget {
     super.key,
     required this.news,
     required this.onListen,
+    required this.speechSpeed,
+    this.isSpeaking = false,
     this.onFavoriteToggle,
     this.showFavoriteButton = true,
     this.onTap,
@@ -16,6 +18,8 @@ class NewsCard extends StatelessWidget {
 
   final NewsItem news;
   final VoidCallback onListen;
+  final double speechSpeed;
+  final bool isSpeaking;
   final VoidCallback? onFavoriteToggle;
   final bool showFavoriteButton;
   final VoidCallback? onTap;
@@ -29,7 +33,7 @@ class NewsCard extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          'Berita kategori ${news.category}, dipublikasikan ${news.timeAgo}. Judul: ${news.title}. Estimasi durasi dengar ${news.durationText}. Ketuk untuk membaca detail berita.',
+          'Berita kategori ${news.category}, dipublikasikan ${news.timeAgo}. Judul: ${news.title}. ${isSpeaking ? 'Sedang dibacakan.' : 'Estimasi durasi dengar ${news.durationText(speechSpeed)}.'} Ketuk untuk membaca detail berita.',
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -96,10 +100,14 @@ class NewsCard extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: onListen,
                   icon: Icon(
-                    Icons.headphones_rounded,
+                    isSpeaking ? Icons.stop_rounded : Icons.headphones_rounded,
                     size: dimens.iconSizeMedium,
                   ),
-                  label: Text('Dengarkan Berita (${news.durationText})'),
+                  label: Text(
+                    isSpeaking
+                        ? 'Hentikan Pembacaan'
+                        : 'Dengarkan Berita (${news.durationText(speechSpeed)})',
+                  ),
                 ),
               ],
             ),

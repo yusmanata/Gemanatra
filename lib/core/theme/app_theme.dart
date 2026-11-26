@@ -6,8 +6,15 @@ import 'dimens.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get lightTheme {
+  static ThemeData light({required bool highContrast}) {
     const dimens = Dimens.standard;
+    final secondaryText = highContrast
+        ? AppColors.textHighContrast
+        : AppColors.textSecondary;
+    final border = highContrast
+        ? AppColors.borderHighContrast
+        : AppColors.border;
+    final borderWidth = highContrast ? 2.0 : 1.0;
 
     return ThemeData(
       useMaterial3: true,
@@ -15,18 +22,18 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
 
       // Color Scheme Dasar
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme.light(
         primary: AppColors.primary,
         onPrimary: AppColors.onPrimary,
         secondary: AppColors.secondary,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
-        outline: AppColors.border,
+        outline: border,
         error: AppColors.error,
       ),
 
       // Skala Tipografi Terpusat (TextTheme)
-      textTheme: const TextTheme(
+      textTheme: TextTheme(
         // Untuk angka suhu besar (29°C)
         displayLarge: TextStyle(
           fontSize: 40.0,
@@ -65,7 +72,7 @@ class AppTheme {
         bodyMedium: TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
+          color: secondaryText,
           height: 1.4,
         ),
         // Untuk label tombol dan chip
@@ -78,7 +85,9 @@ class AppTheme {
         labelMedium: TextStyle(
           fontSize: 12.0,
           fontWeight: FontWeight.w800,
-          color: AppColors.secondary,
+          color: highContrast
+              ? AppColors.textHighContrast
+              : AppColors.secondary,
           letterSpacing: 0.8,
         ),
         // Untuk tagline kecil dan badge
@@ -105,7 +114,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(dimens.borderRadiusLarge),
-          side: const BorderSide(color: AppColors.border, width: 1.0),
+          side: BorderSide(color: border, width: borderWidth),
         ),
       ),
 
@@ -132,7 +141,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
           minimumSize: Size.fromHeight(dimens.minTouchTarget),
-          side: const BorderSide(color: AppColors.border, width: 1.5),
+          side: BorderSide(color: border, width: highContrast ? 2.0 : 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(dimens.borderRadiusStandard),
           ),
@@ -152,7 +161,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: border, width: borderWidth),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(dimens.borderRadiusMedium),
         ),
@@ -163,11 +172,11 @@ class AppTheme {
       ),
 
       // Bottom Navigation Bar Theme
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.navBackground,
         elevation: 0,
         selectedItemColor: AppColors.primaryDark,
-        unselectedItemColor: AppColors.textSecondary,
+        unselectedItemColor: secondaryText,
         selectedLabelStyle: TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 12.0,
@@ -177,9 +186,9 @@ class AppTheme {
       ),
 
       // Divider Theme
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
-        thickness: 1.0,
+      dividerTheme: DividerThemeData(
+        color: border,
+        thickness: borderWidth,
         space: 1.0,
       ),
 
@@ -189,13 +198,13 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return AppColors.onPrimary;
           }
-          return AppColors.textSecondary;
+          return secondaryText;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppColors.primary;
           }
-          return AppColors.border;
+          return border;
         }),
       ),
     );

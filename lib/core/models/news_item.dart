@@ -6,7 +6,7 @@ class NewsItem {
     required this.category,
     required this.title,
     required this.timeAgo,
-    required this.durationText,
+    required this.wordCount,
     this.author = 'Redaksi Gemanatra',
     this.content = '',
     this.publishedAt,
@@ -16,8 +16,7 @@ class NewsItem {
   factory NewsItem.fromGuardian(Map<String, dynamic> json, String category) {
     final fields = json['fields'] as Map<String, dynamic>? ?? const {};
     final body = _htmlToParagraphs(fields['body'] as String? ?? '');
-    final words = body.split(RegExp(r'\s+')).length;
-    final minutes = (words / 200).ceil().clamp(1, 99);
+    final title = json['webTitle'] as String? ?? '';
     final published = DateTime.tryParse(
       json['webPublicationDate'] as String? ?? '',
     );
@@ -26,9 +25,9 @@ class NewsItem {
       // Id Guardian berisi '/', diganti agar aman sebagai segmen path GetX.
       id: (json['id'] as String).replaceAll('/', '~'),
       category: category,
-      title: json['webTitle'] as String? ?? '',
+      title: title,
       timeAgo: _timeAgo(published),
-      durationText: '$minutes Menit',
+      wordCount: _countWords(title) + _countWords(body),
       author: (fields['byline'] as String?)?.trim().isNotEmpty ?? false
           ? fields['byline'] as String
           : 'The Guardian',
@@ -39,14 +38,16 @@ class NewsItem {
 
   factory NewsItem.fromJson(Map<String, dynamic> json) {
     final published = DateTime.tryParse(json['publishedAt'] as String? ?? '');
+    final content = json['content'] as String;
+    final title = json['title'] as String;
     return NewsItem(
       id: json['id'] as String,
       category: json['category'] as String,
-      title: json['title'] as String,
+      title: title,
       timeAgo: _timeAgo(published),
-      durationText: json['durationText'] as String,
+      wordCount: _countWords(title) + _countWords(content),
       author: json['author'] as String,
-      content: json['content'] as String,
+      content: content,
       publishedAt: published,
       isFavorite: true,
     );
@@ -56,7 +57,6 @@ class NewsItem {
     'id': id,
     'category': category,
     'title': title,
-    'durationText': durationText,
     'author': author,
     'content': content,
     'publishedAt': publishedAt?.toIso8601String(),
@@ -81,6 +81,11 @@ class NewsItem {
         .join('\n\n');
   }
 
+  static const _wordsPerMinute = 150;
+
+  static int _countWords(String text) =>
+      text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+
   static String _timeAgo(DateTime? time) {
     if (time == null) return '';
     final diff = DateTime.now().difference(time);
@@ -93,18 +98,26 @@ class NewsItem {
   final String category;
   final String title;
   final String timeAgo;
-  final String durationText;
+  final int wordCount;
   final String author;
   final String content;
   final DateTime? publishedAt;
   final bool isFavorite;
+
+  // Perkiraan durasi dengar: mesin suara membaca sekitar 150 kata per menit pada kecepatan normal.
+  String durationText(double speed) {
+    final minutes = (wordCount / (_wordsPerMinute * speed)).ceil().clamp(1, 99);
+    return '$minutes Menit';
+  }
+
+  String get spokenText => '$title\n$author\n$content';
 
   NewsItem copyWith({
     String? id,
     String? category,
     String? title,
     String? timeAgo,
-    String? durationText,
+    int? wordCount,
     String? author,
     String? content,
     DateTime? publishedAt,
@@ -115,7 +128,7 @@ class NewsItem {
       category: category ?? this.category,
       title: title ?? this.title,
       timeAgo: timeAgo ?? this.timeAgo,
-      durationText: durationText ?? this.durationText,
+      wordCount: wordCount ?? this.wordCount,
       author: author ?? this.author,
       content: content ?? this.content,
       publishedAt: publishedAt ?? this.publishedAt,

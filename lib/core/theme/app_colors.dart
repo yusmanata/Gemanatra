@@ -25,6 +25,10 @@ class AppColors {
   static const Color statusGreenBg = Color(0xFFDCFCE7);
   static const Color error = Color(0xFFB91C1C);
 
+  // Mode kontras tinggi: teks dan garis hitam pekat.
+  static const Color textHighContrast = Color(0xFF000000);
+  static const Color borderHighContrast = Color(0xFF000000);
+
   // Navigasi Bawah
   static const Color navBackground = Color(0xFFFFFFFF);
 }

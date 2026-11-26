@@ -15,7 +15,10 @@ class FavoritesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dimens = Dimens.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final news = AppScope.of(context).news;
+    final scope = AppScope.of(context);
+    final news = scope.news;
+    final speech = scope.speech;
+    final settings = scope.settings;
 
     return Scaffold(
       appBar: const GemanatraAppBar(
@@ -28,7 +31,7 @@ class FavoritesScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: dimens.maxContentWidth),
             child: ListenableBuilder(
-              listenable: news,
+              listenable: Listenable.merge([news, speech, settings]),
               builder: (context, _) {
                 final favorites = news.favorites;
                 if (favorites.isEmpty) {
@@ -55,7 +58,10 @@ class FavoritesScreen extends StatelessWidget {
                         NewsCard(
                           key: ValueKey(item.id),
                           news: item,
-                          onListen: () {},
+                          speechSpeed: settings.speechSpeed,
+                          isSpeaking: speech.isSpeaking(item.id),
+                          onListen: () =>
+                              speech.toggle(item.id, item.spokenText),
                           onFavoriteToggle: () => news.toggleFavorite(item.id),
                           onTap: () =>
                               Get.toNamed(AppRoutes.newsDetail(item.id)),

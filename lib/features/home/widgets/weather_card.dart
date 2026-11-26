@@ -9,11 +9,13 @@ class WeatherCard extends StatelessWidget {
     super.key,
     required this.weather,
     required this.onListenPressed,
+    this.isSpeaking = false,
   });
 
   // null berarti masih memuat: kartu tampil dengan isian sementara agar tata letak tidak melompat.
   final WeatherSummary? weather;
   final VoidCallback onListenPressed;
+  final bool isSpeaking;
 
   @override
   Widget build(BuildContext context) {
@@ -38,17 +40,25 @@ class WeatherCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 spacing: dimens.spacingSmall,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: dimens.spacingSmall,
-                    children: [
-                      Icon(
-                        Icons.wb_sunny_rounded,
-                        color: AppColors.primaryDark,
-                        size: dimens.iconSizeMediumSmall,
-                      ),
-                      Text('CUACA HARI INI', style: textTheme.labelMedium),
-                    ],
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: dimens.spacingSmall,
+                      children: [
+                        Icon(
+                          Icons.wb_sunny_rounded,
+                          color: AppColors.primaryDark,
+                          size: dimens.iconSizeMediumSmall,
+                        ),
+                        Flexible(
+                          child: Text(
+                            'CUACA HARI INI',
+                            style: textTheme.labelMedium,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   Flexible(
                     child: Text(
@@ -93,10 +103,12 @@ class WeatherCard extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: summary == null ? null : onListenPressed,
                 icon: Icon(
-                  Icons.cloud_outlined,
+                  isSpeaking ? Icons.stop_rounded : Icons.cloud_outlined,
                   size: dimens.iconSizeMediumLarge,
                 ),
-                label: const Text('Dengarkan Cuaca'),
+                label: Text(
+                  isSpeaking ? 'Hentikan Pembacaan' : 'Dengarkan Cuaca',
+                ),
               ),
             ],
           ),

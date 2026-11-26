@@ -16,15 +16,34 @@ class NewsDetailScreen extends StatefulWidget {
 }
 
 class _NewsDetailScreenState extends State<NewsDetailScreen> {
-  bool _isPlayingVoice = false;
+  late final _scope = AppScope.of(context);
+
+  @override
+  void initState() {
+    super.initState();
+    // Setelah frame pertama: memberi tahu pendengar saat build membuat pemutar mini gagal diperbarui.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final news = _scope.news.findById(widget.newsId);
+      // Tidak dimulai ulang bila berita ini sudah dibacakan dari kartu atau pemutar mini.
+      if (!mounted ||
+          news == null ||
+          !_scope.settings.autoPlay ||
+          _scope.speech.isSpeaking(news.id)) {
+        return;
+      }
+      _scope.speech.speak(news.id, news.spokenText);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final dimens = Dimens.of(context);
-    final controller = AppScope.of(context).news;
+    final controller = _scope.news;
+    final speech = _scope.speech;
+    final settings = _scope.settings;
 
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, speech, settings]),
       builder: (context, _) {
         final news = controller.findById(widget.newsId);
         final isFavorite = news?.isFavorite ?? false;
@@ -83,9 +102,11 @@ class _NewsDetailScreenState extends State<NewsDetailScreen> {
                     ? const _NewsNotFoundView()
                     : _NewsDetailContent(
                         news: news,
-                        isPlayingVoice: _isPlayingVoice,
+                        speechSpeed: settings.speechSpeed,
+                        isPlayingVoice: speech.isSpeaking(news.id),
+                        voiceError: speech.error,
                         onToggleVoice: () =>
-                            setState(() => _isPlayingVoice = !_isPlayingVoice),
+                            speech.toggle(news.id, news.spokenText),
                       ),
               ),
             ),
@@ -99,12 +120,16 @@ class _NewsDetailScreenState extends State<NewsDetailScreen> {
 class _NewsDetailContent extends StatelessWidget {
   const _NewsDetailContent({
     required this.news,
+    required this.speechSpeed,
     required this.isPlayingVoice,
+    required this.voiceError,
     required this.onToggleVoice,
   });
 
   final NewsItem news;
+  final double speechSpeed;
   final bool isPlayingVoice;
+  final String? voiceError;
   final VoidCallback onToggleVoice;
 
   @override
@@ -125,7 +150,9 @@ class _NewsDetailContent extends StatelessWidget {
           // 1. Spanduk Pemutar Suara Asistif (TTS Audio Player)
           _AudioPlaybackBanner(
             news: news,
+            speechSpeed: speechSpeed,
             isPlaying: isPlayingVoice,
+            error: voiceError,
             onToggle: onToggleVoice,
           ),
 
@@ -145,12 +172,16 @@ class _NewsDetailContent extends StatelessWidget {
 class _AudioPlaybackBanner extends StatelessWidget {
   const _AudioPlaybackBanner({
     required this.news,
+    required this.speechSpeed,
     required this.isPlaying,
+    required this.error,
     required this.onToggle,
   });
 
   final NewsItem news;
+  final double speechSpeed;
   final bool isPlaying;
+  final String? error;
   final VoidCallback onToggle;
 
   @override
@@ -161,8 +192,8 @@ class _AudioPlaybackBanner extends StatelessWidget {
     return Semantics(
       container: true,
       label: isPlaying
-          ? 'Sedang memutar pembacaan suara berita. Durasi ${news.durationText}. Ketuk untuk menghentikan.'
-          : 'Fitur pembacaan suara berita. Estimasi durasi ${news.durationText}. Ketuk untuk mendengarkan.',
+          ? 'Sedang memutar pembacaan suara berita. Durasi ${news.durationText(speechSpeed)}. Ketuk untuk menghentikan.'
+          : 'Fitur pembacaan suara berita. Estimasi durasi ${news.durationText(speechSpeed)}. Ketuk untuk mendengarkan.',
       child: Card(
         color: isPlaying ? AppColors.primaryLight : AppColors.surface,
         child: Padding(
@@ -206,7 +237,7 @@ class _AudioPlaybackBanner extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'Durasi ${news.durationText}',
+                          'Durasi ${news.durationText(speechSpeed)}',
                           style: textTheme.bodyMedium,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -224,7 +255,7 @@ class _AudioPlaybackBanner extends StatelessWidget {
                 label: Text(
                   isPlaying
                       ? 'Hentikan Pembacaan Suara'
-                      : 'Dengarkan Sekarang (${news.durationText})',
+                      : 'Dengarkan Sekarang (${news.durationText(speechSpeed)})',
                 ),
               ),
             ],

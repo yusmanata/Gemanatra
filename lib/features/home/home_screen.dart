@@ -20,11 +20,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static final _categories = ['Semua', ...NewsService.categories.values];
 
+  static const _weatherSpeechId = 'weather';
+
   int _selectedCategory = 0;
-
-  void _playWeatherVoice() {}
-
-  void _playNewsVoice(String id) {}
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final scope = AppScope.of(context);
     final news = scope.news;
     final weather = scope.weather;
+    final speech = scope.speech;
+    final settings = scope.settings;
 
     return Scaffold(
       appBar: const GemanatraAppBar(),
@@ -42,64 +42,83 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: dimens.maxContentWidth),
             child: ListenableBuilder(
-              listenable: Listenable.merge([news, weather]),
+              listenable: Listenable.merge([news, weather, speech, settings]),
               builder: (context, _) {
                 final filteredNews = _selectedCategory == 0
                     ? news.news
                     : news.byCategory(_categories[_selectedCategory]);
 
-                return SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: dimens.paddingScreenHorizontal,
-                    vertical: dimens.paddingScreenVertical,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: dimens.spacingMedium,
-                    children: [
-                      if (weather.error != null)
-                        _ErrorView(
-                          message: weather.error!,
-                          onRetry: weather.load,
-                        )
-                      else
-                        WeatherCard(
-                          weather: weather.weather,
-                          onListenPressed: _playWeatherVoice,
-                        ),
-                      CategoryChips(
-                        categories: _categories,
-                        selectedIndex: _selectedCategory,
-                        onSelected: (index) =>
-                            setState(() => _selectedCategory = index),
-                      ),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Berita Utama',
-                          style: textTheme.titleMedium,
-                        ),
-                      ),
-                      if (news.isLoading)
-                        Center(
-                          child: Semantics(
-                            label: 'Sedang memuat berita',
-                            child: const CircularProgressIndicator(),
+                return RefreshIndicator(
+                  onRefresh: () => Future.wait([news.load(), weather.load()]),
+                  child: SingleChildScrollView(
+                    // Selalu bisa ditarik agar refresh tetap berfungsi saat isi pendek.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: dimens.paddingScreenHorizontal,
+                      vertical: dimens.paddingScreenVertical,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: dimens.spacingMedium,
+                      children: [
+                        if (weather.error != null)
+                          _ErrorView(
+                            message: weather.error!,
+                            onRetry: weather.load,
+                          )
+                        else
+                          WeatherCard(
+                            weather: weather.weather,
+                            isSpeaking: speech.isSpeaking(_weatherSpeechId),
+                            onListenPressed: () {
+                              final summary = weather.weather;
+                              if (summary == null) return;
+                              speech.toggle(
+                                _weatherSpeechId,
+                                summary.spokenText,
+                                language: 'id-ID',
+                              );
+                            },
                           ),
-                        )
-                      else if (news.error != null)
-                        _ErrorView(message: news.error!, onRetry: news.load),
-                      for (final item in filteredNews) ...[
-                        NewsCard(
-                          key: ValueKey(item.id),
-                          news: item,
-                          onListen: () => _playNewsVoice(item.id),
-                          onFavoriteToggle: () => news.toggleFavorite(item.id),
-                          onTap: () =>
-                              Get.toNamed(AppRoutes.newsDetail(item.id)),
+                        CategoryChips(
+                          categories: _categories,
+                          selectedIndex: _selectedCategory,
+                          onSelected: (index) =>
+                              setState(() => _selectedCategory = index),
                         ),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Berita Utama',
+                            style: textTheme.titleMedium,
+                          ),
+                        ),
+                        // Saat tarik-untuk-muat, indikator refresh sudah tampil; spinner hanya untuk muat pertama.
+                        if (news.isLoading && news.news.isEmpty)
+                          Center(
+                            child: Semantics(
+                              label: 'Sedang memuat berita',
+                              child: const CircularProgressIndicator(),
+                            ),
+                          )
+                        else if (news.error != null)
+                          _ErrorView(message: news.error!, onRetry: news.load),
+                        for (final item in filteredNews) ...[
+                          NewsCard(
+                            key: ValueKey(item.id),
+                            news: item,
+                            speechSpeed: settings.speechSpeed,
+                            isSpeaking: speech.isSpeaking(item.id),
+                            onListen: () =>
+                                speech.toggle(item.id, item.spokenText),
+                            onFavoriteToggle: () =>
+                                news.toggleFavorite(item.id),
+                            onTap: () =>
+                                Get.toNamed(AppRoutes.newsDetail(item.id)),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 );
               },

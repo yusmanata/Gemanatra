@@ -55,3 +55,10 @@ STUDY_LIVE_CODING.md
 
 # Berisi API key
 .vscode/launch.json
+
+# Berisi API key
+env.json
+
+# Dokumen internal
+AGENTS.md
+RELEASE.md
