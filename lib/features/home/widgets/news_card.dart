@@ -10,8 +10,9 @@ class NewsCard extends StatelessWidget {
     required this.news,
     required this.onListen,
     required this.speechSpeed,
-    required this.onFavoriteToggle,
     this.isSpeaking = false,
+    this.onFavoriteToggle,
+    this.showFavoriteButton = true,
     this.onTap,
   });
 
@@ -19,13 +20,15 @@ class NewsCard extends StatelessWidget {
   final VoidCallback onListen;
   final double speechSpeed;
   final bool isSpeaking;
-  final VoidCallback onFavoriteToggle;
+  final VoidCallback? onFavoriteToggle;
+  final bool showFavoriteButton;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final dimens = Dimens.of(context);
+    final hasFavoriteButton = showFavoriteButton && onFavoriteToggle != null;
 
     return Semantics(
       container: true,
@@ -40,7 +43,7 @@ class NewsCard extends StatelessWidget {
             // Tombol favorit setinggi target sentuh sudah memberi jarak atas.
             padding: EdgeInsets.fromLTRB(
               dimens.cardPadding,
-              0,
+              hasFavoriteButton ? 0 : dimens.cardPadding,
               dimens.cardPadding,
               dimens.cardPadding,
             ),
@@ -64,32 +67,33 @@ class NewsCard extends StatelessWidget {
                       style: textTheme.bodyMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Semantics(
-                      label: news.isFavorite
-                          ? 'Hapus dari berita favorit'
-                          : 'Simpan ke berita favorit',
-                      button: true,
-                      child: IconButton(
-                        icon: Icon(
-                          news.isFavorite
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_outline_rounded,
-                          color: news.isFavorite
-                              ? AppColors.primaryDark
-                              : AppColors.textSecondary,
-                          size: dimens.iconSizeMedium,
+                    if (hasFavoriteButton)
+                      Semantics(
+                        label: news.isFavorite
+                            ? 'Hapus dari berita favorit'
+                            : 'Simpan ke berita favorit',
+                        button: true,
+                        child: IconButton(
+                          icon: Icon(
+                            news.isFavorite
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_outline_rounded,
+                            color: news.isFavorite
+                                ? AppColors.primaryDark
+                                : AppColors.textSecondary,
+                            size: dimens.iconSizeMedium,
+                          ),
+                          onPressed: onFavoriteToggle,
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints(
+                            minWidth: dimens.minTouchTarget,
+                            minHeight: dimens.minTouchTarget,
+                          ),
+                          tooltip: news.isFavorite
+                              ? 'Tersimpan di Favorit'
+                              : 'Simpan ke Favorit',
                         ),
-                        onPressed: onFavoriteToggle,
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(
-                          minWidth: dimens.minTouchTarget,
-                          minHeight: dimens.minTouchTarget,
-                        ),
-                        tooltip: news.isFavorite
-                            ? 'Tersimpan di Favorit'
-                            : 'Simpan ke Favorit',
                       ),
-                    ),
                   ],
                 ),
                 Text(news.title, style: textTheme.titleMedium),
