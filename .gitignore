@@ -62,3 +62,9 @@ env.json
 # Dokumen internal
 AGENTS.md
 RELEASE.md
+
+# Dokumen dan aset toko (kebijakan privasi dan README tetap dilacak)
+*.md
+!README.md
+!docs/privacy-policy.md
+docs/store-assets/
